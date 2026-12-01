@@ -8,6 +8,7 @@ export default function CustomerLayout() {
     <Stack screenOptions={{ headerTintColor: colors.brand, headerTitleStyle: { color: colors.text } }}>
       <Stack.Screen name="index" options={{ title: 'My yard', headerRight: () => <SignOutButton /> }} />
       <Stack.Screen name="property" options={{ title: 'Yard details' }} />
+      <Stack.Screen name="book" options={{ title: 'Book service' }} />
     </Stack>
   );
 }

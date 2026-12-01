@@ -1,4 +1,12 @@
-import type { ApplicationStatus, PricingRules, UserRole, YardSize } from './types';
+import type {
+  ApplicationStatus,
+  Frequency,
+  PlanStatus,
+  PricingRules,
+  UserRole,
+  VisitStatus,
+  YardSize,
+} from './types';
 
 /** Row shapes for the tables in supabase/migrations. Keep in sync with the SQL. */
 
@@ -67,6 +75,91 @@ export interface ScooperApplicationAdminRow extends ScooperApplicationRow {
   phone: string | null;
 }
 
+export interface ServicePlanRow {
+  id: string;
+  customer_id: string;
+  property_id: string;
+  frequency: Frequency;
+  /** 0 = Sunday ... 6 = Saturday. */
+  preferred_day: number;
+  /** First visit, YYYY-MM-DD. */
+  start_date: string;
+  per_visit_cents: number;
+  scooper_payout_cents: number;
+  scooper_id: string | null;
+  status: PlanStatus;
+  customer_note: string | null;
+  claimed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+}
+
+/** The plan_details view. Address and names are null where the viewer can't see them. */
+export interface PlanDetailsRow extends ServicePlanRow {
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  zip: string | null;
+  dogs: number | null;
+  yard_size: YardSize | null;
+  customer_name: string | null;
+  customer_email: string | null;
+  scooper_name: string | null;
+  scooper_phone: string | null;
+}
+
+export interface VisitRow {
+  id: string;
+  plan_id: string;
+  /** YYYY-MM-DD. */
+  scheduled_date: string;
+  status: VisitStatus;
+  completed_at: string | null;
+  completed_by: string | null;
+  scooper_note: string | null;
+  photo_path: string | null;
+  created_at: string;
+}
+
+/** The visit_details view. */
+export interface VisitDetailsRow extends VisitRow {
+  customer_id: string;
+  scooper_id: string | null;
+  frequency: Frequency;
+  plan_status: PlanStatus;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
+  dogs: number | null;
+  yard_size: YardSize | null;
+  gate_notes: string | null;
+  dog_outside: boolean | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  scooper_name: string | null;
+}
+
+/** A row from the open_jobs() function: the area, never the address. */
+export interface OpenJobRow {
+  plan_id: string;
+  area: string;
+  zip: string;
+  dogs: number;
+  yard_size: YardSize;
+  dog_outside: boolean;
+  frequency: Frequency;
+  preferred_day: number;
+  start_date: string;
+  scooper_payout_cents: number;
+  customer_note: string | null;
+  fits_my_days: boolean;
+}
+
+/** Bucket for visit photos. Files live at <plan id>/<file>. */
+export const VISIT_PHOTOS_BUCKET = 'visit-photos';
+
 // Postgres numeric columns arrive as strings from PostgREST.
 const num = (v: number | string) => (typeof v === 'number' ? v : Number(v));
 
@@ -103,3 +196,20 @@ export const YARD_SIZE_LABELS = {
 } as const;
 
 export const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+export const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+export const PLAN_STATUS_LABELS = {
+  open: 'Finding a scooper',
+  active: 'Active',
+  cancelled: 'Cancelled',
+  completed: 'Done',
+} as const;

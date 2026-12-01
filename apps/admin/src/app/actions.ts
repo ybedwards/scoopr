@@ -85,6 +85,20 @@ export async function addZip(formData: FormData) {
   revalidatePath("/service-area");
 }
 
+export async function releasePlan(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("release_plan", { p_plan_id: String(formData.get("planId")) });
+  if (error) throw new Error(error.message);
+  revalidatePath("/bookings");
+}
+
+export async function cancelPlan(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("cancel_plan", { p_plan_id: String(formData.get("planId")) });
+  if (error) throw new Error(error.message);
+  revalidatePath("/bookings");
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

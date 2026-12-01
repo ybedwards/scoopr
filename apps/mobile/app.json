@@ -34,6 +34,13 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Scoopr uses your photos so you can show the cleaned yard.",
+          "cameraPermission": "Scoopr uses your camera to photograph the cleaned yard."
+        }
       ]
     ],
     "experiments": {
