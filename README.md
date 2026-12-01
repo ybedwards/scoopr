@@ -12,7 +12,7 @@ Customers book yard cleanups; independent scoopers sign up, get approved, and ta
 
 ## What works today (phase 1)
 
-- Sign in with an emailed code, choosing "get my yard cleaned" or "work as a scooper".
+- Create an account with email and password, choosing "get my yard cleaned" or "work as a scooper".
 - Customers add their yard (address, dogs, yard size, gate notes) and see live prices for
   twice weekly, weekly, every 2 weeks and one-time service. Addresses outside open ZIP codes are refused.
 - Scoopers apply with their days, visits per day, tools, transport and ZIP codes, and see their status.
@@ -23,25 +23,30 @@ Booking, job matching, visits with photos and payments are phases 2 and 3.
 
 ## Setup
 
+The apps are already connected to the Scoopr Supabase project through `apps/mobile/.env`
+and `apps/admin/.env`. Both values there are public by design. To use a different
+project:
+
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the Supabase SQL editor, run `supabase/migrations/20261008000000_init.sql`, then `supabase/seed.sql`.
-3. In Authentication > Email Templates, make the "Magic Link" template show the code by including
-   `{{ .Token }}`. The apps sign in with that 6-digit code.
-4. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and `apps/admin/.env.example` to
-   `apps/admin/.env.local`, and fill in the project URL and publishable key (Settings > API).
-5. Install and run:
+3. Put its project URL and publishable key (Settings > API Keys) in the two `.env` files.
 
-   ```sh
-   npm install
-   npm run mobile   # Expo dev server; scan the QR code with Expo Go
-   npm run admin    # admin site on http://localhost:3000
-   ```
+Sign-in uses email and password, so Supabase's default emails work without custom SMTP. New
+accounts get a confirmation link by email before they can sign in.
 
-6. Make yourself an admin: sign in once in the app, then run this in the SQL editor:
+Then install and run:
 
-   ```sql
-   update public.profiles set role = 'admin' where email = 'you@example.com';
-   ```
+```sh
+npm install
+npm run mobile   # Expo dev server; scan the QR code with Expo Go
+npm run admin    # admin site on http://localhost:3000
+```
+
+To make yourself an admin, create an account in the app, then run this in the SQL editor:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
 
 ## Checks
 
