@@ -1,11 +1,12 @@
 "use server";
 
 import type { ApplicationStatus } from "@scoopr/shared";
-import { normalizeZip } from "@scoopr/shared";
+import { CAN_SEND_CHECK, normalizeZip } from "@scoopr/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin";
+import { inviteToBackgroundCheck } from "@/lib/checkr";
 import { createClient } from "@/lib/supabase/server";
 
 const STATUSES: ApplicationStatus[] = ["pending", "approved", "rejected", "deactivated"];
@@ -83,6 +84,56 @@ export async function addZip(formData: FormData) {
     .upsert({ zip, area, active: true });
   if (error) throw new Error(error.message);
   revalidatePath("/service-area");
+}
+
+export async function sendBackgroundCheck(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const scooperId = String(formData.get("scooperId"));
+  const { data: app, error: readError } = await supabase
+    .from("scooper_applications_admin")
+    .select("full_name, email, background_check_status")
+    .eq("scooper_id", scooperId)
+    .single();
+  if (readError || !app) throw new Error(readError?.message ?? "Application not found");
+  if (!app.email || !app.full_name) throw new Error("The scooper needs a name and email first");
+  if (!CAN_SEND_CHECK.includes(app.background_check_status)) {
+    throw new Error("A background check is already under way");
+  }
+
+  const { candidateId, invitationUrl } = await inviteToBackgroundCheck({
+    fullName: app.full_name,
+    email: app.email,
+  });
+  const { error } = await supabase
+    .from("scooper_applications")
+    .update({
+      background_check_status: "invited",
+      background_check_source: "checkr",
+      checkr_candidate_id: candidateId,
+      checkr_invitation_url: invitationUrl,
+      checkr_report_id: null,
+    })
+    .eq("scooper_id", scooperId);
+  if (error) throw new Error(error.message);
+  revalidatePath("/applications");
+}
+
+/** For a check the admin ran outside Checkr. The note says where, for the record. */
+export async function recordManualCheck(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const scooperId = String(formData.get("scooperId"));
+  const note = String(formData.get("note") ?? "").trim();
+  if (!note) throw new Error("Write where the background check was done");
+  const { error } = await supabase
+    .from("scooper_applications")
+    .update({
+      background_check_status: "clear",
+      background_check_source: "manual",
+      review_note: `Background check done outside Checkr: ${note}`,
+    })
+    .eq("scooper_id", scooperId);
+  if (error) throw new Error(error.message);
+  revalidatePath("/applications");
 }
 
 export async function releasePlan(formData: FormData) {

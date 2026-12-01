@@ -1,6 +1,7 @@
-import { DAY_LABELS, type ScooperApplicationRow } from '@scoopr/shared';
+import { BACKGROUND_CHECK_SCOOPER_COPY, DAY_LABELS, type ScooperApplicationRow } from '@scoopr/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { Linking } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -10,7 +11,7 @@ import { ScooperWork } from '@/ui/ScooperWork';
 const STATUS_COPY: Record<ScooperApplicationRow['status'], { title: string; body: string }> = {
   pending: {
     title: 'Application received',
-    body: 'We are reviewing your application. We will email you when you are approved.',
+    body: 'We approve scoopers once their ID and background check are done.',
   },
   approved: {
     title: 'You are approved',
@@ -63,6 +64,20 @@ export default function ScooperHome() {
     <Screen>
       <Title>{copy.title}</Title>
       <Body muted>{copy.body}</Body>
+      {app.status === 'pending' ? (
+        <Card>
+          <Label>ID</Label>
+          <Body>{app.id_document_path ? 'Uploaded' : 'Not uploaded yet. Tap Edit my details to add it.'}</Body>
+          <Label>Background check</Label>
+          <Body>{BACKGROUND_CHECK_SCOOPER_COPY[app.background_check_status]}</Body>
+          {app.background_check_status === 'invited' && app.checkr_invitation_url ? (
+            <Button
+              title="Open my background check"
+              onPress={() => Linking.openURL(app.checkr_invitation_url!)}
+            />
+          ) : null}
+        </Card>
+      ) : null}
       {app.review_note ? (
         <Card>
           <Label>Note from Scoopr</Label>

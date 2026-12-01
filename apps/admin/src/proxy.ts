@@ -30,5 +30,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Checkr's webhook has no signed-in user; it checks Checkr's signature itself.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/checkr/webhook).*)"],
 };

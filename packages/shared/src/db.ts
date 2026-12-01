@@ -1,5 +1,6 @@
 import type {
   ApplicationStatus,
+  BackgroundCheckStatus,
   Frequency,
   PlanStatus,
   PricingRules,
@@ -67,6 +68,14 @@ export interface ScooperApplicationRow {
   reviewed_at: string | null;
   reviewed_by: string | null;
   review_note: string | null;
+  id_document_path: string | null;
+  id_uploaded_at: string | null;
+  background_check_status: BackgroundCheckStatus;
+  background_check_source: 'checkr' | 'manual' | null;
+  background_check_updated_at: string | null;
+  checkr_candidate_id: string | null;
+  checkr_invitation_url: string | null;
+  checkr_report_id: string | null;
 }
 
 export interface ScooperApplicationAdminRow extends ScooperApplicationRow {
@@ -156,6 +165,9 @@ export interface OpenJobRow {
   customer_note: string | null;
   fits_my_days: boolean;
 }
+
+/** Bucket for scooper ID photos. Files live at <scooper id>/<file>; only that scooper and admins can view. */
+export const SCOOPER_IDS_BUCKET = 'scooper-ids';
 
 /** Bucket for visit photos. Files live at <plan id>/<file>. */
 export const VISIT_PHOTOS_BUCKET = 'visit-photos';
