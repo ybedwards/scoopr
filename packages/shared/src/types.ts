@@ -18,6 +18,8 @@ export type BackgroundCheckStatus =
   | 'needs_review'
   | 'canceled';
 
+export type IdentityStatus = 'not_started' | 'started' | 'processing' | 'verified' | 'needs_retry' | 'canceled';
+
 export type VisitStatus = 'scheduled' | 'completed' | 'skipped' | 'cancelled';
 
 export interface PricingRules {

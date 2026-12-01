@@ -1,4 +1,4 @@
-import type { BackgroundCheckStatus } from './types';
+import type { BackgroundCheckStatus, IdentityStatus } from './types';
 
 export const BACKGROUND_CHECK_LABELS: Record<BackgroundCheckStatus, string> = {
   not_started: 'Not started',
@@ -24,10 +24,12 @@ export const CAN_SEND_CHECK: BackgroundCheckStatus[] = ['not_started', 'canceled
 
 /** Why a scooper can't be approved yet, or null if they can. */
 export function approvalBlocker(app: {
-  id_document_path: string | null;
+  phone_verified_at: string | null;
+  identity_status: IdentityStatus;
   background_check_status: BackgroundCheckStatus;
 }): string | null {
-  if (!app.id_document_path) return 'Waiting for their ID upload';
+  if (!app.phone_verified_at) return 'Waiting for them to verify their cell phone';
+  if (app.identity_status !== 'verified') return 'Waiting for their ID to be verified';
   if (app.background_check_status !== 'clear') return 'Waiting for a clear background check';
   return null;
 }

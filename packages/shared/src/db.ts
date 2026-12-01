@@ -1,6 +1,7 @@
 import type {
   ApplicationStatus,
   BackgroundCheckStatus,
+  IdentityStatus,
   Frequency,
   PlanStatus,
   PricingRules,
@@ -16,7 +17,9 @@ export interface ProfileRow {
   role: UserRole;
   full_name: string | null;
   email: string | null;
+  /** Only set from a confirmed text code; see the phone_and_identity migration. */
   phone: string | null;
+  phone_verified_at: string | null;
   created_at: string;
 }
 
@@ -76,12 +79,18 @@ export interface ScooperApplicationRow {
   checkr_candidate_id: string | null;
   checkr_invitation_url: string | null;
   checkr_report_id: string | null;
+  identity_status: IdentityStatus;
+  identity_source: 'stripe' | 'manual' | null;
+  identity_updated_at: string | null;
+  identity_error: string | null;
+  stripe_verification_session_id: string | null;
 }
 
 export interface ScooperApplicationAdminRow extends ScooperApplicationRow {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  phone_verified_at: string | null;
 }
 
 export interface ServicePlanRow {

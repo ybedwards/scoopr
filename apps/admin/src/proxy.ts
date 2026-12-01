@@ -30,6 +30,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Checkr's webhook has no signed-in user; it checks Checkr's signature itself.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/checkr/webhook).*)"],
+  // Webhooks have no signed-in user and check their sender's signature themselves. The ID
+  // check route is called by the scooper app with the scooper's own token.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/checkr/webhook|api/stripe/webhook|api/identity).*)"],
 };

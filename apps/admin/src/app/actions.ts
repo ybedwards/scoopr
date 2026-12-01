@@ -136,6 +136,25 @@ export async function recordManualCheck(formData: FormData) {
   revalidatePath("/applications");
 }
 
+/** For an ID the admin checked in person. The note says how, for the record. */
+export async function recordManualIdentity(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const scooperId = String(formData.get("scooperId"));
+  const note = String(formData.get("note") ?? "").trim();
+  if (!note) throw new Error("Write how you checked their ID");
+  const { error } = await supabase
+    .from("scooper_applications")
+    .update({
+      identity_status: "verified",
+      identity_source: "manual",
+      identity_error: null,
+      review_note: `ID checked by an admin: ${note}`,
+    })
+    .eq("scooper_id", scooperId);
+  if (error) throw new Error(error.message);
+  revalidatePath("/applications");
+}
+
 export async function releasePlan(formData: FormData) {
   const { supabase } = await requireAdmin();
   const { error } = await supabase.rpc("release_plan", { p_plan_id: String(formData.get("planId")) });

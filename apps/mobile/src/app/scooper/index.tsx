@@ -1,17 +1,25 @@
-import { BACKGROUND_CHECK_SCOOPER_COPY, DAY_LABELS, type ScooperApplicationRow } from '@scoopr/shared';
+import {
+  BACKGROUND_CHECK_SCOOPER_COPY,
+  CAN_START_IDENTITY,
+  DAY_LABELS,
+  IDENTITY_SCOOPER_COPY,
+  formatUsPhone,
+  type ScooperApplicationRow,
+} from '@scoopr/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { startIdentityCheck } from '@/lib/identity';
 import { supabase } from '@/lib/supabase';
-import { Body, Button, Card, Label, Loading, Screen, Title } from '@/ui/kit';
+import { Body, Button, Card, ErrorText, Label, Loading, Screen, Title } from '@/ui/kit';
 import { ScooperWork } from '@/ui/ScooperWork';
 
 const STATUS_COPY: Record<ScooperApplicationRow['status'], { title: string; body: string }> = {
   pending: {
     title: 'Application received',
-    body: 'We approve scoopers once their ID and background check are done.',
+    body: 'We approve scoopers once their phone, ID and background check are done.',
   },
   approved: {
     title: 'You are approved',
@@ -30,6 +38,20 @@ const STATUS_COPY: Record<ScooperApplicationRow['status'], { title: string; body
 export default function ScooperHome() {
   const { session, profile } = useAuth();
   const [app, setApp] = useState<ScooperApplicationRow | null | undefined>(undefined);
+  const [idBusy, setIdBusy] = useState(false);
+  const [idError, setIdError] = useState<string | null>(null);
+
+  async function verifyId() {
+    setIdBusy(true);
+    setIdError(null);
+    try {
+      await startIdentityCheck();
+    } catch (e) {
+      setIdError(e instanceof Error ? e.message : 'Could not start the ID check. Try again.');
+    } finally {
+      setIdBusy(false);
+    }
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -66,8 +88,21 @@ export default function ScooperHome() {
       <Body muted>{copy.body}</Body>
       {app.status === 'pending' ? (
         <Card>
-          <Label>ID</Label>
-          <Body>{app.id_document_path ? 'Uploaded' : 'Not uploaded yet. Tap Edit my details to add it.'}</Body>
+          <Label>Cell phone</Label>
+          <Body>{profile?.phone_verified_at ? 'Verified' : 'Not verified yet.'}</Body>
+          {profile?.phone_verified_at ? null : (
+            <Button title="Verify my phone" onPress={() => router.push('/scooper/phone')} />
+          )}
+          <Label>ID check</Label>
+          <Body>{IDENTITY_SCOOPER_COPY[app.identity_status]}</Body>
+          {CAN_START_IDENTITY.includes(app.identity_status) && profile?.phone_verified_at ? (
+            <Button
+              title={app.identity_status === 'not_started' ? 'Verify my ID' : 'Continue my ID check'}
+              onPress={verifyId}
+              loading={idBusy}
+            />
+          ) : null}
+          <ErrorText>{idError}</ErrorText>
           <Label>Background check</Label>
           <Body>{BACKGROUND_CHECK_SCOOPER_COPY[app.background_check_status]}</Body>
           {app.background_check_status === 'invited' && app.checkr_invitation_url ? (
@@ -88,7 +123,7 @@ export default function ScooperHome() {
         <Label>Name</Label>
         <Body>{profile?.full_name || 'Not set'}</Body>
         <Label>Phone</Label>
-        <Body>{profile?.phone || 'Not set'}</Body>
+        <Body>{formatUsPhone(profile?.phone) || 'Not set'}</Body>
         <Label>ZIP codes</Label>
         <Body>{app.service_zips.join(', ')}</Body>
         <Label>Days</Label>

@@ -2,6 +2,7 @@ import {
   BACKGROUND_CHECK_LABELS,
   CAN_SEND_CHECK,
   DAY_LABELS,
+  IDENTITY_LABELS,
   SCOOPER_IDS_BUCKET,
   approvalBlocker,
   type ApplicationStatus,
@@ -9,7 +10,7 @@ import {
 } from "@scoopr/shared";
 import Link from "next/link";
 
-import { recordManualCheck, sendBackgroundCheck, setApplicationStatus } from "@/app/actions";
+import { recordManualCheck, recordManualIdentity, sendBackgroundCheck, setApplicationStatus } from "@/app/actions";
 import { requireAdmin } from "@/lib/admin";
 import { checkrConfigured } from "@/lib/checkr";
 
@@ -86,7 +87,10 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
             </div>
             <div>
               <dt className="inline font-medium">Phone: </dt>
-              <dd className="inline">{app.phone ?? "None"}</dd>
+              <dd className="inline">
+                {app.phone ?? "None"}
+                {app.phone ? (app.phone_verified_at ? " (verified)" : " (not verified)") : ""}
+              </dd>
             </div>
             <div>
               <dt className="inline font-medium">Days: </dt>
@@ -118,26 +122,56 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
           <div className="flex flex-col gap-2 rounded-lg bg-neutral-50 p-3 text-sm">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
               <span>
-                <span className="font-medium">ID: </span>
-                {app.id_document_path && idUrl.get(app.id_document_path) ? (
-                  <a
-                    href={idUrl.get(app.id_document_path)!}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-brand underline"
-                  >
-                    View ID photo
-                  </a>
-                ) : (
-                  "Not uploaded"
-                )}
+                <span className="font-medium">Cell phone: </span>
+                {app.phone_verified_at ? "Verified" : "Not verified"}
               </span>
+              <span>
+                <span className="font-medium">ID check: </span>
+                {IDENTITY_LABELS[app.identity_status]}
+                {app.identity_source === "manual" ? " (checked by an admin)" : ""}
+                {app.identity_status === "verified" && app.identity_source === "stripe" ? (
+                  <>
+                    {" "}
+                    <a
+                      href={`https://dashboard.stripe.com/identity/verification-sessions/${app.stripe_verification_session_id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-brand underline"
+                    >
+                      View in Stripe
+                    </a>
+                  </>
+                ) : null}
+              </span>
+              {app.id_document_path && idUrl.get(app.id_document_path) ? (
+                <a href={idUrl.get(app.id_document_path)!} target="_blank" rel="noreferrer" className="text-brand underline">
+                  View uploaded ID photo
+                </a>
+              ) : null}
               <span>
                 <span className="font-medium">Background check: </span>
                 {BACKGROUND_CHECK_LABELS[app.background_check_status]}
                 {app.background_check_source === "manual" ? " (recorded by an admin)" : ""}
               </span>
             </div>
+            {app.identity_error ? <p>Stripe said: {app.identity_error}</p> : null}
+            {app.identity_status !== "verified" && app.status !== "rejected" ? (
+              <details>
+                <summary className="cursor-pointer text-neutral-600">Checked their ID in person?</summary>
+                <form action={recordManualIdentity} className="mt-2 flex flex-wrap gap-2">
+                  <input type="hidden" name="scooperId" value={app.scooper_id} />
+                  <input
+                    name="note"
+                    required
+                    placeholder="How and when, e.g. saw PA license in person on Dec 3"
+                    className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-2"
+                  />
+                  <button className="rounded-md border border-neutral-300 px-4 py-2 font-semibold">
+                    Mark ID verified
+                  </button>
+                </form>
+              </details>
+            ) : null}
             {app.background_check_status === "needs_review" ? (
               <p>
                 Checkr found something to review. Decide in the{" "}
