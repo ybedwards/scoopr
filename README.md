@@ -23,13 +23,13 @@ Booking, job matching, visits with photos and payments are phases 2 and 3.
 
 ## Setup
 
-The apps are already connected to the Scoopr Supabase project through `apps/mobile/.env.development`
-and `apps/admin/.env.development`. Both values there are public by design. To use a different
+The apps are already connected to the Scoopr Supabase project through `apps/mobile/.env`
+and `apps/admin/.env`. Both values there are public by design. To use a different
 project:
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the Supabase SQL editor, run `supabase/migrations/20261008000000_init.sql`, then `supabase/seed.sql`.
-3. Put its project URL and publishable key (Settings > API Keys) in the two `.env.development` files.
+3. Put its project URL and publishable key (Settings > API Keys) in the two `.env` files.
 
 Sign-in uses email and password, so Supabase's default emails work without custom SMTP. New
 accounts get a confirmation link by email before they can sign in.
