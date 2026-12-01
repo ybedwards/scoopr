@@ -1,4 +1,4 @@
-import { VISIT_PHOTOS_BUCKET } from '@scoopr/shared';
+import { SCOOPER_IDS_BUCKET, VISIT_PHOTOS_BUCKET } from '@scoopr/shared';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -28,17 +28,24 @@ function toPicked(result: ImagePicker.ImagePickerResult): PickedPhoto | null {
   return { uri: asset.uri, mimeType: asset.mimeType ?? 'image/jpeg' };
 }
 
-/** Uploads a visit photo to <plan id>/<visit id>-<time>.<ext> and returns its path. */
-export async function uploadVisitPhoto(planId: string, visitId: string, photo: PickedPhoto): Promise<string> {
+async function upload(bucket: string, folder: string, name: string, photo: PickedPhoto): Promise<string> {
   const ext = photo.mimeType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'jpg';
-  const path = `${planId}/${visitId}-${Date.now()}.${ext}`;
+  const path = `${folder}/${name}-${Date.now()}.${ext}`;
   // Supabase's recommended way to read a local file in React Native.
   const body = await fetch(photo.uri).then((res) => res.arrayBuffer());
-  const { error } = await supabase.storage
-    .from(VISIT_PHOTOS_BUCKET)
-    .upload(path, body, { contentType: photo.mimeType });
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: photo.mimeType });
   if (error) throw error;
   return path;
+}
+
+/** Uploads a visit photo to <plan id>/<visit id>-<time>.<ext> and returns its path. */
+export function uploadVisitPhoto(planId: string, visitId: string, photo: PickedPhoto): Promise<string> {
+  return upload(VISIT_PHOTOS_BUCKET, planId, visitId, photo);
+}
+
+/** Uploads a scooper's ID photo to <scooper id>/id-<time>.<ext> and returns its path. */
+export function uploadIdPhoto(scooperId: string, photo: PickedPhoto): Promise<string> {
+  return upload(SCOOPER_IDS_BUCKET, scooperId, 'id', photo);
 }
 
 /** A short-lived link to view a private visit photo. */

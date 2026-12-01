@@ -1,8 +1,17 @@
-import { DAY_LABELS, type ApplicationStatus, type ScooperApplicationAdminRow } from "@scoopr/shared";
+import {
+  BACKGROUND_CHECK_LABELS,
+  CAN_SEND_CHECK,
+  DAY_LABELS,
+  SCOOPER_IDS_BUCKET,
+  approvalBlocker,
+  type ApplicationStatus,
+  type ScooperApplicationAdminRow,
+} from "@scoopr/shared";
 import Link from "next/link";
 
-import { setApplicationStatus } from "@/app/actions";
+import { recordManualCheck, sendBackgroundCheck, setApplicationStatus } from "@/app/actions";
 import { requireAdmin } from "@/lib/admin";
+import { checkrConfigured } from "@/lib/checkr";
 
 const TABS: { status: ApplicationStatus; label: string }[] = [
   { status: "pending", label: "Waiting for review" },
@@ -32,6 +41,14 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
     .eq("status", status)
     .order("submitted_at", { ascending: true });
   const apps = (data ?? []) as ScooperApplicationAdminRow[];
+
+  // Short-lived links to view each uploaded ID.
+  const idPaths = apps.map((a) => a.id_document_path).filter((p): p is string => !!p);
+  const { data: signed } = idPaths.length
+    ? await supabase.storage.from(SCOOPER_IDS_BUCKET).createSignedUrls(idPaths, 60 * 30)
+    : { data: [] };
+  const idUrl = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const checkrReady = checkrConfigured();
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,6 +115,68 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
               </div>
             ) : null}
           </dl>
+          <div className="flex flex-col gap-2 rounded-lg bg-neutral-50 p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              <span>
+                <span className="font-medium">ID: </span>
+                {app.id_document_path && idUrl.get(app.id_document_path) ? (
+                  <a
+                    href={idUrl.get(app.id_document_path)!}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-brand underline"
+                  >
+                    View ID photo
+                  </a>
+                ) : (
+                  "Not uploaded"
+                )}
+              </span>
+              <span>
+                <span className="font-medium">Background check: </span>
+                {BACKGROUND_CHECK_LABELS[app.background_check_status]}
+                {app.background_check_source === "manual" ? " (recorded by an admin)" : ""}
+              </span>
+            </div>
+            {app.background_check_status === "needs_review" ? (
+              <p>
+                Checkr found something to review. Decide in the{" "}
+                <a href="https://dashboard.checkr.com" target="_blank" rel="noreferrer" className="text-brand underline">
+                  Checkr dashboard
+                </a>
+                , which walks you through the legally required notice steps before you reject anyone.
+              </p>
+            ) : null}
+            {CAN_SEND_CHECK.includes(app.background_check_status) && app.status !== "rejected" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {checkrReady ? (
+                  <form action={sendBackgroundCheck}>
+                    <input type="hidden" name="scooperId" value={app.scooper_id} />
+                    <button className="rounded-md bg-brand px-4 py-2 font-semibold text-white">
+                      Send Checkr background check
+                    </button>
+                  </form>
+                ) : (
+                  <span className="text-neutral-600">Checkr isn&apos;t connected yet, so checks can&apos;t be sent from here.</span>
+                )}
+                <details>
+                  <summary className="cursor-pointer text-neutral-600">Checked them another way?</summary>
+                  <form action={recordManualCheck} className="mt-2 flex flex-wrap gap-2">
+                    <input type="hidden" name="scooperId" value={app.scooper_id} />
+                    <input
+                      name="note"
+                      required
+                      placeholder="Where and when, e.g. GoodHire report on Dec 3"
+                      className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-2"
+                    />
+                    <button className="rounded-md border border-neutral-300 px-4 py-2 font-semibold">
+                      Record clear check
+                    </button>
+                  </form>
+                </details>
+              </div>
+            ) : null}
+          </div>
           <form action={setApplicationStatus} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="scooperId" value={app.scooper_id} />
             <input
@@ -106,18 +185,26 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
               defaultValue={app.review_note ?? ""}
               className="min-w-0 flex-1 rounded-md border border-neutral-300 px-3 py-2 text-sm"
             />
-            {ACTIONS[app.status].map((a) => (
-              <button
-                key={a.status}
-                name="status"
-                value={a.status}
-                className={`rounded-md px-4 py-2 text-sm font-semibold ${
-                  a.primary ? "bg-brand text-white" : "border border-neutral-300"
-                }`}
-              >
-                {a.label}
-              </button>
-            ))}
+            {ACTIONS[app.status].map((a) => {
+              const blocked = a.status === "approved" ? approvalBlocker(app) : null;
+              return (
+                <button
+                  key={a.status}
+                  name="status"
+                  value={a.status}
+                  disabled={!!blocked}
+                  title={blocked ?? undefined}
+                  className={`rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-40 ${
+                    a.primary ? "bg-brand text-white" : "border border-neutral-300"
+                  }`}
+                >
+                  {a.label}
+                </button>
+              );
+            })}
+            {approvalBlocker(app) && ACTIONS[app.status].some((a) => a.status === "approved") ? (
+              <span className="text-sm text-neutral-600">{approvalBlocker(app)}</span>
+            ) : null}
           </form>
         </section>
       ))}

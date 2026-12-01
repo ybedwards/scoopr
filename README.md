@@ -33,6 +33,16 @@ Phase 2:
 - Admins see every booking on the Bookings page, take a booking off a scooper (it goes back to open
   jobs) or cancel it.
 
+Scooper safety checks:
+
+- Scoopers upload a photo of their driver's license or state ID when they apply. Only they and
+  admins can view it.
+- From the admin site, an admin sends the scooper a background check through
+  [Checkr](https://checkr.com), the service Uber uses. Checkr collects the scooper's consent and
+  personal details on its own site and reports the result back automatically.
+- Nobody can approve a scooper until their ID is uploaded and their check is clear. If a check
+  later needs review, an approved scooper is paused automatically.
+
 Payments and payouts are phase 3; nobody is charged in the app yet.
 
 ## Setup
@@ -43,11 +53,25 @@ project:
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the Supabase SQL editor, run `supabase/migrations/20261008000000_init.sql`, then `supabase/seed.sql`,
-   then `supabase/migrations/20261201000000_booking.sql`.
+   then `supabase/migrations/20261201000000_booking.sql` and
+   `supabase/migrations/20261202000000_background_checks.sql`.
 3. Put its project URL and publishable key (Settings > API Keys) in the two `.env` files.
 
 Sign-in uses email and password, so Supabase's default emails work without custom SMTP. New
 accounts get a confirmation link by email before they can sign in.
+
+### Connecting Checkr
+
+In the `scoopr-admin` Vercel project (Settings > Environment Variables), add:
+
+| Name | Where it comes from |
+| --- | --- |
+| `CHECKR_API_KEY` | Checkr dashboard > Account settings > Developer settings |
+| `CHECKR_PACKAGE` | The slug of the Checkr package to run (Checkr dashboard > Packages) |
+| `SUPABASE_SECRET_KEY` | Supabase > Project Settings > API Keys > Secret key |
+
+Then in Checkr, add a webhook pointing at `https://scoopr-admin.vercel.app/api/checkr/webhook`.
+Until this is done, admins can record a check run elsewhere from the Applications page.
 
 Then install and run:
 

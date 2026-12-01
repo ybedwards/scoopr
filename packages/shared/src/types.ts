@@ -10,6 +10,14 @@ export type ApplicationStatus = 'pending' | 'approved' | 'rejected' | 'deactivat
 /** open = waiting for a scooper, active = a scooper has it, completed = one-time visit done. */
 export type PlanStatus = 'open' | 'active' | 'cancelled' | 'completed';
 
+export type BackgroundCheckStatus =
+  | 'not_started'
+  | 'invited'
+  | 'in_progress'
+  | 'clear'
+  | 'needs_review'
+  | 'canceled';
+
 export type VisitStatus = 'scheduled' | 'completed' | 'skipped' | 'cancelled';
 
 export interface PricingRules {
