@@ -35,12 +35,16 @@ Phase 2:
 
 Scooper safety checks:
 
-- Scoopers upload a photo of their driver's license or state ID when they apply. Only they and
-  admins can view it.
+- Scoopers must verify a US cell phone with a texted code before they can apply (Supabase phone
+  auth through Twilio Verify). Profile phones can only be set this way.
+- After applying, scoopers scan their driver's license or state ID and take a live selfie through
+  [Stripe Identity](https://stripe.com/identity). Stripe confirms the ID is genuine and the face
+  matches; Scoopr stores only the result.
 - From the admin site, an admin sends the scooper a background check through
   [Checkr](https://checkr.com), the service Uber uses. Checkr collects the scooper's consent and
   personal details on its own site and reports the result back automatically.
-- Nobody can approve a scooper until their ID is uploaded and their check is clear. If a check
+- Nobody can approve a scooper until their phone is verified, their ID is verified and their check
+  is clear. If a check
   later needs review, an approved scooper is paused automatically.
 
 Payments and payouts are phase 3; nobody is charged in the app yet.
@@ -54,7 +58,8 @@ project:
 1. Create a free project at [supabase.com](https://supabase.com).
 2. In the Supabase SQL editor, run `supabase/migrations/20261008000000_init.sql`, then `supabase/seed.sql`,
    then `supabase/migrations/20261201000000_booking.sql` and
-   `supabase/migrations/20261202000000_background_checks.sql`.
+   `supabase/migrations/20261202000000_background_checks.sql` and
+   `supabase/migrations/20261203000000_phone_and_identity.sql`.
 3. Put its project URL and publishable key (Settings > API Keys) in the two `.env` files.
 
 Sign-in uses email and password, so Supabase's default emails work without custom SMTP. New
@@ -72,6 +77,24 @@ In the `scoopr-admin` Vercel project (Settings > Environment Variables), add:
 
 Then in Checkr, add a webhook pointing at `https://scoopr-admin.vercel.app/api/checkr/webhook`.
 Until this is done, admins can record a check run elsewhere from the Applications page.
+
+### Connecting Stripe Identity
+
+Add to the `scoopr-admin` Vercel project:
+
+| Name | Where it comes from |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Stripe dashboard > Developers > API keys > Secret key |
+| `STRIPE_IDENTITY_WEBHOOK_SECRET` | The signing secret of the webhook below |
+
+In Stripe (Developers > Webhooks), add an endpoint at `https://scoopr-admin.vercel.app/api/stripe/webhook`
+for the `identity.verification_session.processing`, `.verified`, `.requires_input` and `.canceled`
+events. Until this is done, admins can mark an ID checked in person from the Applications page.
+
+### Connecting Twilio Verify (phone codes)
+
+In Supabase, go to Authentication > Sign In / Providers > Phone, turn it on, pick
+**Twilio Verify**, and enter the Twilio Account SID, Auth Token and Verify Service SID.
 
 Then install and run:
 

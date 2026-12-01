@@ -1,12 +1,10 @@
-import { DAY_LABELS } from '@scoopr/shared';
+import { DAY_LABELS, formatUsPhone } from '@scoopr/shared';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
-import { canUseCamera, choosePhoto, takePhoto, uploadIdPhoto, type PickedPhoto } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { useServiceZips } from '@/lib/useServiceZips';
-import { Image } from 'expo-image';
 
 import {
   Body,
@@ -32,7 +30,6 @@ export default function ScooperApply() {
   const userId = session!.user.id;
 
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
-  const [phone, setPhone] = useState(profile?.phone ?? '');
   const [selectedZips, setSelectedZips] = useState<string[]>([]);
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [maxVisits, setMaxVisits] = useState(10);
@@ -41,8 +38,7 @@ export default function ScooperApply() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isEdit, setIsEdit] = useState(false);
-  const [hasIdOnFile, setHasIdOnFile] = useState(false);
-  const [idPhoto, setIdPhoto] = useState<PickedPhoto | null>(null);
+  const phoneVerified = !!profile?.phone_verified_at;
 
   useEffect(() => {
     supabase
@@ -58,7 +54,6 @@ export default function ScooperApply() {
         setMaxVisits(data.max_visits_per_day);
         setHasTools(data.has_tools);
         setHasVehicle(data.has_vehicle);
-        setHasIdOnFile(!!data.id_document_path);
       });
   }, [userId]);
 
@@ -71,19 +66,9 @@ export default function ScooperApply() {
   async function submit() {
     setBusy(true);
     setError(null);
-    let idPath: string | undefined;
-    if (idPhoto) {
-      try {
-        idPath = await uploadIdPhoto(userId, idPhoto);
-      } catch (e) {
-        setBusy(false);
-        setError(e instanceof Error ? e.message : 'Could not upload your ID. Try again.');
-        return;
-      }
-    }
     const profileUpdate = await supabase
       .from('profiles')
-      .update({ full_name: fullName.trim(), phone: phone.trim() })
+      .update({ full_name: fullName.trim() })
       .eq('id', userId);
     const application = await supabase.from('scooper_applications').upsert({
       scooper_id: userId,
@@ -92,7 +77,6 @@ export default function ScooperApply() {
       max_visits_per_day: maxVisits,
       has_tools: hasTools,
       has_vehicle: hasVehicle,
-      ...(idPath ? { id_document_path: idPath } : {}),
     });
     setBusy(false);
     const failed = profileUpdate.error ?? application.error;
@@ -109,13 +93,19 @@ export default function ScooperApply() {
   return (
     <Screen>
       <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
-      <Field
-        label="Mobile phone"
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-      />
+      <Card>
+        <Label>Cell phone</Label>
+        {phoneVerified ? (
+          <Body>{formatUsPhone(profile?.phone)} (verified)</Body>
+        ) : (
+          <Body muted>You need a verified cell phone to apply. We text you a code.</Body>
+        )}
+        <Button
+          title={phoneVerified ? 'Change number' : 'Verify my phone'}
+          variant={phoneVerified ? 'secondary' : 'primary'}
+          onPress={() => router.push('/scooper/phone')}
+        />
+      </Card>
       <Chips
         label="Days you can work"
         options={DAY_LABELS.map((label, value) => ({ value, label }))}
@@ -149,35 +139,6 @@ export default function ScooperApply() {
           />
         );
       })}
-      <Card>
-        <Label>Driver&apos;s license or state ID</Label>
-        <Body muted>
-          Take a clear photo of the front of your ID. Only the Scoopr team can see it. We use it to
-          confirm who you are before your background check.
-        </Body>
-        {idPhoto ? (
-          <Image
-            source={{ uri: idPhoto.uri }}
-            style={{ width: '100%', aspectRatio: 1.6, borderRadius: 8 }}
-            contentFit="contain"
-            accessibilityLabel="Your ID photo"
-          />
-        ) : hasIdOnFile ? (
-          <Body>Your ID is on file. Add a new photo only if it changed.</Body>
-        ) : null}
-        {canUseCamera ? (
-          <Button
-            title={idPhoto ? 'Retake photo' : 'Take photo of ID'}
-            variant="secondary"
-            onPress={async () => setIdPhoto((await takePhoto()) ?? idPhoto)}
-          />
-        ) : null}
-        <Button
-          title={canUseCamera ? 'Choose from library' : idPhoto ? 'Choose a different photo' : 'Add photo of ID'}
-          variant="secondary"
-          onPress={async () => setIdPhoto((await choosePhoto()) ?? idPhoto)}
-        />
-      </Card>
       <ErrorText>{error}</ErrorText>
       <Button
         title={isEdit ? 'Save changes' : 'Submit application'}
@@ -185,15 +146,15 @@ export default function ScooperApply() {
         loading={busy}
         disabled={
           !fullName.trim() ||
-          phone.replace(/\D/g, '').length < 10 ||
+          !phoneVerified ||
           selectedZips.length === 0 ||
-          days.length === 0 ||
-          (!idPhoto && !hasIdOnFile)
+          days.length === 0
         }
       />
       <Body muted>
-        After you apply, our partner Checkr emails you a link for a background check. You can take
-        jobs once it comes back clear and we approve you.
+        After you apply, you scan your driver&apos;s license or state ID and take a selfie, and our
+        partner Checkr emails you a link for a background check. You can take jobs once both are
+        done and we approve you.
       </Body>
     </Screen>
   );

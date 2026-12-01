@@ -41,9 +41,11 @@ describe('checkrEventToUpdate', () => {
 });
 
 describe('approvalBlocker', () => {
-  it('needs an ID first, then a clear check', () => {
-    expect(approvalBlocker({ id_document_path: null, background_check_status: 'clear' })).toMatch(/ID/);
-    expect(approvalBlocker({ id_document_path: 'u/id.jpg', background_check_status: 'invited' })).toMatch(/background/);
-    expect(approvalBlocker({ id_document_path: 'u/id.jpg', background_check_status: 'clear' })).toBeNull();
+  const ready = { phone_verified_at: '2026-12-01T00:00:00Z', identity_status: 'verified', background_check_status: 'clear' } as const;
+  it('needs a verified phone, then a verified ID, then a clear check', () => {
+    expect(approvalBlocker({ ...ready, phone_verified_at: null })).toMatch(/phone/);
+    expect(approvalBlocker({ ...ready, identity_status: 'processing' })).toMatch(/ID/);
+    expect(approvalBlocker({ ...ready, background_check_status: 'invited' })).toMatch(/background/);
+    expect(approvalBlocker(ready)).toBeNull();
   });
 });
