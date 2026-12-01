@@ -27,7 +27,7 @@ function LoginForm() {
     setBusy(false);
     if (error) setError(error.message);
     else {
-      router.replace("/applications");
+      router.replace("/bookings");
       router.refresh();
     }
   }

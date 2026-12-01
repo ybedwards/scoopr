@@ -4,6 +4,7 @@ import { signOut } from "@/app/actions";
 import { requireAdmin } from "@/lib/admin";
 
 const NAV = [
+  { href: "/bookings", label: "Bookings" },
   { href: "/applications", label: "Scooper applications" },
   { href: "/pricing", label: "Pricing" },
   { href: "/service-area", label: "Service area" },

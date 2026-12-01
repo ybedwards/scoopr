@@ -8,6 +8,7 @@ export default function ScooperLayout() {
     <Stack screenOptions={{ headerTintColor: colors.brand, headerTitleStyle: { color: colors.text } }}>
       <Stack.Screen name="index" options={{ title: 'Scooper', headerRight: () => <SignOutButton /> }} />
       <Stack.Screen name="apply" options={{ title: 'Apply to scoop' }} />
+      <Stack.Screen name="visit" options={{ title: 'Visit' }} />
     </Stack>
   );
 }

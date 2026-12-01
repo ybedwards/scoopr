@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -88,6 +88,58 @@ export function Button({
       ) : (
         <Text style={[styles.buttonText, !primary && { color: colors.brand }]}>{title}</Text>
       )}
+    </Pressable>
+  );
+}
+
+/** A button that asks for a second tap before doing something hard to undo. */
+export function ConfirmButton({
+  title,
+  confirmTitle,
+  onConfirm,
+  loading,
+}: {
+  title: string;
+  confirmTitle: string;
+  onConfirm: () => void;
+  loading?: boolean;
+}) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <View style={{ gap: 8 }}>
+      <Button
+        title={armed ? confirmTitle : title}
+        variant="secondary"
+        loading={loading}
+        onPress={() => {
+          if (armed) {
+            setArmed(false);
+            onConfirm();
+          } else setArmed(true);
+        }}
+      />
+      {armed ? <Button title="Keep it" variant="secondary" onPress={() => setArmed(false)} /> : null}
+    </View>
+  );
+}
+
+/** A small rounded tag, e.g. a status. */
+export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' }) {
+  return (
+    <View style={[styles.pill, tone === 'good' && { backgroundColor: colors.brandSoft }]}>
+      <Text style={[styles.pillText, tone === 'good' && { color: colors.brand }]}>{children}</Text>
+    </View>
+  );
+}
+
+/** Pressable card for list rows that open a detail screen. */
+export function RowCard({ children, onPress }: { children: ReactNode; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}>
+      {children}
     </Pressable>
   );
 }
@@ -252,5 +304,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepText: { fontSize: 22, color: colors.brand },
+  pill: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  pillText: { fontSize: 13, fontWeight: '600', color: colors.muted },
   stepValue: { fontSize: 18, fontWeight: '600', minWidth: 24, textAlign: 'center' },
 });

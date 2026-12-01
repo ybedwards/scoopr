@@ -18,9 +18,14 @@ const VISITS_PER_YEAR: Record<Exclude<Frequency, 'one_time'>, number> = {
   biweekly: 26,
 };
 
-/** Rounds to the nearest 50 cents so prices look clean. */
+/**
+ * Rounds to the nearest 50 cents so prices look clean. Float noise is trimmed first so
+ * exact halves round up, matching quote_visit_cents() in the database, which sets the
+ * price a customer actually books at.
+ */
 function roundToHalfDollar(cents: number): number {
-  return Math.round(cents / 50) * 50;
+  const exact = Math.round(cents * 1e6) / 1e6;
+  return Math.round(exact / 50) * 50;
 }
 
 export function quote(input: QuoteInput, rules: PricingRules = DEFAULT_PRICING): Quote {

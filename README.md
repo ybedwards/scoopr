@@ -10,7 +10,9 @@ Customers book yard cleanups; independent scoopers sign up, get approved, and ta
 | `packages/shared` | Pricing rules, launch ZIP codes and database types used by both apps |
 | `supabase` | Database schema, security rules and starter data |
 
-## What works today (phase 1)
+## What works today
+
+Phase 1:
 
 - Create an account with email and password, choosing "get my yard cleaned" or "work as a scooper".
 - Customers add their yard (address, dogs, yard size, gate notes) and see live prices for
@@ -19,7 +21,19 @@ Customers book yard cleanups; independent scoopers sign up, get approved, and ta
 - Admins approve, reject or deactivate scoopers, edit every price and the commission, and open or
   close ZIP codes.
 
-Booking, job matching, visits with photos and payments are phases 2 and 3.
+Phase 2:
+
+- Customers book service: pick how often, the day, and an optional note. The price is locked when
+  they book, using the admin's pricing at that moment.
+- Approved scoopers see open jobs in their ZIP codes (area only, never the address) and take one.
+  The address, gate notes and customer contact appear once the job is theirs.
+- Scoopers see their next two weeks of visits, open the address in Maps, and mark each visit done
+  with a photo of the cleaned yard, or say why they couldn't do it.
+- Customers see their scooper, upcoming visits, and past visits with photos, and can cancel.
+- Admins see every booking on the Bookings page, take a booking off a scooper (it goes back to open
+  jobs) or cancel it.
+
+Payments and payouts are phase 3; nobody is charged in the app yet.
 
 ## Setup
 
@@ -28,7 +42,8 @@ and `apps/admin/.env`. Both values there are public by design. To use a differen
 project:
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In the Supabase SQL editor, run `supabase/migrations/20261008000000_init.sql`, then `supabase/seed.sql`.
+2. In the Supabase SQL editor, run `supabase/migrations/20261008000000_init.sql`, then `supabase/seed.sql`,
+   then `supabase/migrations/20261201000000_booking.sql`.
 3. Put its project URL and publishable key (Settings > API Keys) in the two `.env` files.
 
 Sign-in uses email and password, so Supabase's default emails work without custom SMTP. New
@@ -61,4 +76,10 @@ npm run typecheck   # all packages
   setup, change them on the admin Pricing page. If you edit the defaults or the ZIP list, regenerate
   `supabase/seed.sql` to match.
 - Security is enforced in the database: users can only see their own data, scoopers cannot approve
-  themselves, and only admins can change prices, the service area or admin roles.
+  themselves, and only admins can change prices, the service area or admin roles. Bookings and visits
+  change only through database functions (`book_service`, `claim_job`, `complete_visit` and others in
+  the phase 2 migration), so prices and job claims can't be forged from the app.
+- Visits are created four weeks ahead whenever a customer or scooper opens the app, so schedules keep
+  rolling without a background job.
+- `quote_visit_cents()` in the database repeats the formula in `packages/shared/src/pricing.ts`.
+  Change both together.

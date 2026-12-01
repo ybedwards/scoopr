@@ -7,6 +7,11 @@ export type Frequency = 'twice_weekly' | 'weekly' | 'biweekly' | 'one_time';
 
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected' | 'deactivated';
 
+/** open = waiting for a scooper, active = a scooper has it, completed = one-time visit done. */
+export type PlanStatus = 'open' | 'active' | 'cancelled' | 'completed';
+
+export type VisitStatus = 'scheduled' | 'completed' | 'skipped' | 'cancelled';
+
 export interface PricingRules {
   /** Price in cents for one visit, one dog, small yard, weekly service. */
   baseVisitCents: number;

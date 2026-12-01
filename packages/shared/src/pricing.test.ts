@@ -84,3 +84,11 @@ describe('pricingFromRow', () => {
     expect(rules).toEqual(DEFAULT_PRICING);
   });
 });
+
+describe('rounding matches the database', () => {
+  it('rounds exact halves up despite float noise', () => {
+    // (1600 + 3 × 400) × 1.15 × 1.25 = 4025 cents, exactly halfway between $40.00 and $40.50.
+    expect(quote({ dogs: 4, yardSize: 'medium', frequency: 'biweekly' }).perVisitCents).toBe(4050);
+    expect(quote({ dogs: 10, yardSize: 'medium', frequency: 'biweekly' }).perVisitCents).toBe(7500);
+  });
+});

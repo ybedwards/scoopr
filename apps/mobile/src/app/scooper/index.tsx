@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { Body, Button, Card, Label, Loading, Screen, Title } from '@/ui/kit';
+import { ScooperWork } from '@/ui/ScooperWork';
 
 const STATUS_COPY: Record<ScooperApplicationRow['status'], { title: string; body: string }> = {
   pending: {
@@ -13,7 +14,7 @@ const STATUS_COPY: Record<ScooperApplicationRow['status'], { title: string; body
   },
   approved: {
     title: 'You are approved',
-    body: 'Jobs in your area will show up here once customer booking opens.',
+    body: 'Jobs in your area show up here.',
   },
   rejected: {
     title: 'Application not approved',
@@ -55,6 +56,8 @@ export default function ScooperHome() {
     );
   }
 
+  if (app.status === 'approved') return <ScooperWork />;
+
   const copy = STATUS_COPY[app.status];
   return (
     <Screen>
@@ -78,7 +81,7 @@ export default function ScooperHome() {
         <Label>Visits per day</Label>
         <Body>Up to {app.max_visits_per_day}</Body>
       </Card>
-      {app.status === 'pending' || app.status === 'approved' ? (
+      {app.status === 'pending' ? (
         <Button title="Edit my details" variant="secondary" onPress={() => router.push('/scooper/apply')} />
       ) : null}
     </Screen>
